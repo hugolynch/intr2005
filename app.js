@@ -1,13 +1,19 @@
 /* =========================================================================
    Asado — Import from photo prototype
    Flow (from the flow chart):
-     Dashboard → Add menu → Add recipe (import options) → Photo source
-       ├─ From library → Select photo → Import → Review
-       └─ Take a photo → Camera → Happy with photo? (Retake ↺ / Use photo) → Review
+     Dashboard → Add menu → Add recipe (import options)
+       ├─ From the web / socials / text → paste → Import → Recipe
+       ├─ From a photo → Photo source
+       │    ├─ From library → Select photo → Import → Recipe
+       │    └─ Take a photo → Camera → Happy with photo? (Retake ↺ / Use photo) → Recipe
+       └─ From scratch → blank Recipe
+     Recipe → Save → Dashboard (onboarding task 1 checked, 1/4)
 
    Dev helpers (URL params):
      ?scale=1            render at Figma's 1:1 size (280 × 520)
-     ?state=library      open straight into a step: add | import | source | library | camera | review
+     ?state=library      open straight into a step:
+                         add | import | web | socials | text | source | library | camera
+                         | review (loading) | recipe (loaded) | scratch | done (dashboard at 1/4)
    ========================================================================= */
 
 (() => {
@@ -31,6 +37,56 @@
   const FRAME_W = 280;
   const FRAME_H = 520;
   const TILE_COUNT = 24;
+  const TASK_COUNT = 4;
+  const LOAD_MS = 1600;      // simulated "reading your recipe" time
+
+  /* Dummy recipe every import resolves to */
+  const RECIPE = {
+    title: "Charred Flank Steak with Chimichurri",
+    meta: ["Serves 4", "Prep 20 min", "Cook 15 min"],
+    ingredients: [
+      ["1½ lb", "flank steak"],
+      ["2 tsp", "kosher salt"],
+      ["1 tsp", "black pepper, coarsely ground"],
+      ["1 cup", "flat-leaf parsley, finely chopped"],
+      ["¼ cup", "fresh oregano, chopped"],
+      ["4", "garlic cloves, minced"],
+      ["1 tsp", "red pepper flakes"],
+      ["½ cup", "olive oil"],
+      ["3 tbsp", "red wine vinegar"],
+    ],
+    steps: [
+      "Season the steak all over with salt and pepper and let it sit at room temperature for 30 minutes.",
+      "Stir together the parsley, oregano, garlic, pepper flakes, olive oil and vinegar. Season with salt and set aside.",
+      "Heat a grill or cast-iron pan over high heat until it just starts to smoke.",
+      "Grill the steak 5–6 minutes per side for medium-rare, then rest it for 10 minutes.",
+      "Slice thinly against the grain and spoon the chimichurri over the top.",
+    ],
+  };
+
+  /* Per-source copy for the loading state and the source chip on the result */
+  const SOURCES = {
+    library: { status: "Reading your photo…",        icon: "landscape",  chip: () => "From your photos" },
+    camera:  { status: "Reading your photo…",        icon: "camera",     chip: () => "From camera" },
+    web:     { status: "Fetching recipe from link…", icon: "link",       chip: (v) => hostOf(v) || "From the web" },
+    socials: { status: "Pulling recipe from post…",  icon: "like",       chip: (v) => `@lafamiliagrill · ${platformOf(v)}` },
+    text:    { status: "Organizing your text…",      icon: "text-style", chip: () => "From pasted text" },
+  };
+
+  function hostOf(value) {
+    try { return new URL(value.trim()).hostname.replace(/^www\./, ""); }
+    catch { return ""; }
+  }
+
+  function platformOf(value) {
+    const v = (value || "").toLowerCase();
+    if (v.includes("tiktok")) return "TikTok";
+    if (v.includes("youtu")) return "YouTube";
+    if (v.includes("pinterest") || v.includes("pin.it")) return "Pinterest";
+    return "Instagram";
+  }
+
+  const esc = (str) => str.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   const state = {
     sheetStack: [],          // e.g. ["add", "import", "source", "library"]
@@ -38,6 +94,8 @@
     selectedTile: null,      // no photo selected until the user picks one
     lastTrigger: null,
     zoom: 1,
+    reviewTimer: null,
+    completed: new Set(),    // onboarding tasks done, by data-task id
   };
 
   /* ---------------------------------------------------------------------
@@ -160,10 +218,7 @@
     const el = cloneTemplate(name);
     el.dataset.screen = name;
 
-    if (name === "review") {
-      $("#reviewSource", el).textContent =
-        data.source === "camera" ? "Photo from camera" : `Photo ${data.index + 1} from library`;
-    }
+    if (name === "review") setupReview(el, data);
 
     // Everything underneath becomes inert while a full screen is on top
     screenLayer.querySelectorAll(".screen").forEach((s) => (s.inert = true));
@@ -180,6 +235,7 @@
   function popScreen() {
     const el = screenLayer.lastElementChild;
     if (!el) return;
+    if (el.dataset.screen === "review") clearTimeout(state.reviewTimer);
     state.screenStack.pop();
 
     const finish = () => {
@@ -202,6 +258,7 @@
   }
 
   function resetToDashboard() {
+    clearTimeout(state.reviewTimer);
     screenLayer.replaceChildren();
     screenLayer.hidden = true;
     state.screenStack = [];
@@ -311,6 +368,136 @@
   }
 
   /* ---------------------------------------------------------------------
+     Imported recipe screen: simulated loading, then the dummy recipe.
+     "From scratch" uses the same screen with blank editable fields.
+     --------------------------------------------------------------------- */
+  function setupReview(el, data) {
+    const scroll = $("#reviewScroll", el);
+    const save = $("#saveBtn", el);
+    clearTimeout(state.reviewTimer);
+
+    if (data.source === "scratch") {
+      $("#reviewTitle", el).textContent = "New recipe";
+      el.setAttribute("aria-label", "New recipe");
+      $("#editBtn", el).hidden = true;
+      $(".import-bar", el).classList.add("import-bar--end");
+      scroll.replaceChildren(scratchForm());
+      return;
+    }
+
+    const src = SOURCES[data.source] || SOURCES.library;
+    $("#reviewStatus", el).textContent = src.status;
+
+    const show = () => {
+      scroll.replaceChildren(recipeView(src, data.value));
+      scroll.scrollTop = 0;
+      save.disabled = false;
+    };
+    if (data.instant) show();
+    else state.reviewTimer = setTimeout(show, reduceMotion ? 300 : LOAD_MS);
+  }
+
+  function recipeView(src, value) {
+    const article = document.createElement("article");
+    article.className = "recipe";
+    article.innerHTML = `
+      <div class="recipe__hero">
+        <img src="assets/icons/landscape.svg" width="12" height="12" alt="">
+        <span class="recipe__source"><img src="assets/icons/${src.icon}.svg" width="10" height="10" alt="">${esc(src.chip(value || ""))}</span>
+      </div>
+      <div class="recipe__head">
+        <h3 class="recipe__title">${esc(RECIPE.title)}</h3>
+        <div class="chips">${RECIPE.meta.map((m) => `<span class="chip">${esc(m)}</span>`).join("")}</div>
+      </div>
+      <section class="recipe__section">
+        <h4 class="recipe__label">Ingredients <span class="recipe__count">${RECIPE.ingredients.length}</span></h4>
+        <ul class="recipe__ingredients">
+          ${RECIPE.ingredients.map(([q, i]) => `<li><span class="recipe__qty">${esc(q)}</span><span>${esc(i)}</span></li>`).join("")}
+        </ul>
+      </section>
+      <section class="recipe__section">
+        <h4 class="recipe__label">Steps <span class="recipe__count">${RECIPE.steps.length}</span></h4>
+        <ol class="recipe__steps">
+          ${RECIPE.steps.map((s) => `<li>${esc(s)}</li>`).join("")}
+        </ol>
+      </section>`;
+    return article;
+  }
+
+  function scratchForm() {
+    const form = document.createElement("div");
+    form.className = "recipe recipe--form";
+    form.innerHTML = `
+      <div class="recipe__hero recipe__hero--add">
+        <img src="assets/icons/camera.svg" width="12" height="12" alt="">
+        <span>Add a cover photo</span>
+      </div>
+      <input class="field field--title" type="text" placeholder="Recipe title" aria-label="Recipe title" autocomplete="off" data-required>
+      <section class="recipe__section">
+        <h4 class="recipe__label">Ingredients</h4>
+        <textarea class="field field--area" placeholder="One ingredient per line" aria-label="Ingredients"></textarea>
+      </section>
+      <section class="recipe__section">
+        <h4 class="recipe__label">Steps</h4>
+        <textarea class="field field--area" placeholder="One step per line" aria-label="Steps"></textarea>
+      </section>`;
+    return form;
+  }
+
+  /* ---------------------------------------------------------------------
+     Paste-to-import fields: Import is enabled once there's something in it
+     --------------------------------------------------------------------- */
+  function syncRequired(input) {
+    const scope = input.closest(".sheet-body, .screen");
+    const btn = scope && scope.querySelector("[data-needs-value]");
+    if (btn) btn.disabled = !input.value.trim();
+  }
+
+  function paste(el) {
+    const input = sheetView.querySelector("[data-required]");
+    if (!input) return;
+    input.value = el.dataset.paste;
+    syncRequired(input);
+    input.focus({ preventScroll: true });
+  }
+
+  /* ---------------------------------------------------------------------
+     Onboarding checklist on the dashboard
+     --------------------------------------------------------------------- */
+  const CHECK_SVG =
+    '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">' +
+    '<circle cx="6" cy="6" r="6" fill="currentColor"/>' +
+    '<path d="M3.4 6.2 5.2 8l3.4-3.6" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function syncChecklist() {
+    const n = state.completed.size;
+    $(".progress__fill").style.width = `${(n / TASK_COUNT) * 100}%`;
+    $(".progress__label").textContent = `${n}/${TASK_COUNT}`;
+    $(".progress").setAttribute("aria-valuenow", String(n));
+
+    document.querySelectorAll(".task[data-task]").forEach((task) => {
+      const done = state.completed.has(task.dataset.task);
+      task.classList.toggle("is-done", done);
+      let check = $(".task__check", task);
+      if (done && !check) {
+        check = document.createElement("span");
+        check.className = "task__check";
+        check.innerHTML = `${CHECK_SVG}<span class="visually-hidden">Completed</span>`;
+        task.prepend(check);
+      } else if (!done && check) {
+        check.remove();
+      }
+    });
+  }
+
+  function saveRecipe() {
+    state.completed.add("recipe");
+    resetToDashboard();
+    syncChecklist();
+    toast("Recipe saved");
+  }
+
+  /* ---------------------------------------------------------------------
      Toast for flows outside this prototype
      --------------------------------------------------------------------- */
   let toastTimer;
@@ -337,11 +524,16 @@
       case "go":     return pushSheet(target);
       case "back":   return back();
       case "close":  return closeSheet();
-      case "screen": return pushScreen(target);
+      case "screen": return pushScreen(target, { source: el.dataset.source });
       case "shoot":  return shoot();
       case "retake": return retake();
-      case "done":   return resetToDashboard();
+      case "save":   return saveRecipe();
+      case "paste":  return paste(el);
       case "import": {
+        if (el.dataset.source) {
+          const input = sheetView.querySelector("[data-required]");
+          return pushScreen("review", { source: el.dataset.source, value: input ? input.value : "" });
+        }
         const fromCamera = state.screenStack.at(-1) === "camera";
         return pushScreen("review", fromCamera
           ? { source: "camera" }
@@ -352,6 +544,17 @@
   });
 
   device.addEventListener("keydown", onGridKeydown);
+
+  device.addEventListener("input", (e) => {
+    if (e.target.matches("[data-required]")) syncRequired(e.target);
+  });
+
+  // Enter in a single-line link field imports straight away
+  device.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !e.target.matches("input[data-required]")) return;
+    const btn = e.target.closest(".sheet-body")?.querySelector("[data-action='import']");
+    if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+  });
 
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
@@ -404,10 +607,21 @@
     import: ["add", "import"],
     source: ["add", "import", "source"],
     library: ["add", "import", "source", "library"],
+    web: ["add", "import", "web"],
+    socials: ["add", "import", "socials"],
+    text: ["add", "import", "text"],
     camera: ["add", "import", "source"],
     review: ["add", "import", "source", "library"],
+    recipe: ["add", "import", "source", "library"],
+    scratch: ["add", "import"],
   };
-  if (deep && paths[deep]) {
+  if (deep === "done") {
+    state.completed.add("recipe");
+    document.documentElement.classList.add("no-anim");
+    syncChecklist();
+    requestAnimationFrame(() => requestAnimationFrame(() =>
+      document.documentElement.classList.remove("no-anim")));
+  } else if (deep && paths[deep]) {
     document.documentElement.classList.add("no-anim");
     state.quiet = true;
     const path = paths[deep];
@@ -417,7 +631,9 @@
     });
     renderSheetView(path.at(-1), null);
     if (deep === "camera") pushScreen("camera", { instant: true });
-    if (deep === "review") pushScreen("review", { source: "library", index: state.selectedTile ?? 5, instant: true });
+    if (deep === "review") pushScreen("review", { source: "library", index: state.selectedTile ?? 5 });
+    if (deep === "recipe") pushScreen("review", { source: "library", index: 5, instant: true });
+    if (deep === "scratch") pushScreen("review", { source: "scratch", instant: true });
     state.quiet = false;
     requestAnimationFrame(() => requestAnimationFrame(() =>
       document.documentElement.classList.remove("no-anim")));

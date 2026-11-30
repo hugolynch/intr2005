@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Asado — Import from photo</title>
+  <title>Asado — Import a recipe</title>
   <link rel="preconnect" href="https://use.typekit.net" crossorigin>
   <link rel="stylesheet" href="https://use.typekit.net/ypg7xhq.css">
   <link rel="stylesheet" href="styles.css">
@@ -27,19 +27,19 @@
               <span class="progress__label">0/4</span>
             </div>
 
-            <button class="task" type="button" data-action="open" data-target="import">
+            <button class="task" type="button" data-task="recipe" data-action="open" data-target="import">
               <span class="task__title">Add a new recipe</span>
               <span class="task__sub">Import from anywhere or start from scratch</span>
             </button>
-            <button class="task" type="button" data-action="stub" data-stub="The collection flow">
+            <button class="task" type="button" data-task="collection" data-action="stub" data-stub="The collection flow">
               <span class="task__title">Create a new collection</span>
               <span class="task__sub task__sub--loose">Group your favorites by meal type, cuisine or any other criteria</span>
             </button>
-            <button class="task" type="button" data-action="stub" data-stub="Meal planning">
+            <button class="task" type="button" data-task="plan" data-action="stub" data-stub="Meal planning">
               <span class="task__title">Plan a meal</span>
               <span class="task__sub">Create a personalized meal plan</span>
             </button>
-            <button class="task task--soft" type="button" data-action="stub" data-stub="Dashboard collections">
+            <button class="task task--soft" type="button" data-task="dashboard" data-action="stub" data-stub="Dashboard collections">
               <span class="task__title task__title--nowrap">Add a collection to the dashboard</span>
               <span class="task__sub">Keep your favorite recipes at your fingertips</span>
             </button>
@@ -49,7 +49,7 @@
         <div class="dock">
           <button class="fab" type="button" data-action="open" data-target="add" aria-haspopup="dialog" aria-label="Add">+</button>
           <nav class="tabbar" aria-label="Main">
-            <button class="tabbar__item" type="button" aria-label="Dashboard" aria-current="page"><img src="assets/icons/dashboard.svg" width="12" height="12" alt=""></button>
+            <button class="tabbar__item" type="button" aria-label="Dashboard" aria-current="page"><img src="assets/icons/dashboard-white.svg" width="12" height="12" alt=""></button>
             <button class="tabbar__item" type="button" aria-label="Recipes" data-action="stub" data-stub="Recipes"><img src="assets/icons/fork-knife.svg" width="12" height="12" alt=""></button>
             <button class="tabbar__item" type="button" aria-label="Collections" data-action="stub" data-stub="Collections"><img src="assets/icons/bookmark.svg" width="12" height="12" alt=""></button>
             <button class="tabbar__item" type="button" aria-label="Tools" data-action="stub" data-stub="Tools"><img src="assets/icons/tools.svg" width="12" height="12" alt=""></button>
@@ -103,21 +103,21 @@
         <h2 class="sheet-header__title" id="sheetTitle">Add recipe</h2>
         <span class="icon-btn" aria-hidden="true"></span>
       </header>
-      <button class="row" type="button" data-action="stub" data-stub="Importing from the web">
+      <button class="row" type="button" data-action="go" data-target="web">
         <span class="row__lead">
           <img src="assets/icons/link.svg" width="12" height="12" alt="">
           <span class="row__text"><span class="row__title">From the web</span><span class="row__sub">Paste a link to any recipe site</span></span>
         </span>
         <img src="assets/icons/chevron-right.svg" width="12" height="12" alt="">
       </button>
-      <button class="row" type="button" data-action="stub" data-stub="Importing from socials">
+      <button class="row" type="button" data-action="go" data-target="socials">
         <span class="row__lead">
           <img src="assets/icons/like.svg" width="12" height="12" alt="">
           <span class="row__text"><span class="row__title">From socials</span><span class="row__sub">Instagram, TikTok, YouTube and more</span></span>
         </span>
         <img src="assets/icons/chevron-right.svg" width="12" height="12" alt="">
       </button>
-      <button class="row" type="button" data-action="stub" data-stub="Importing from text">
+      <button class="row" type="button" data-action="go" data-target="text">
         <span class="row__lead">
           <img src="assets/icons/text-style.svg" width="12" height="12" alt="">
           <span class="row__text"><span class="row__title">From text</span><span class="row__sub">Paste notes, messages or emails</span></span>
@@ -131,7 +131,7 @@
         </span>
         <img src="assets/icons/chevron-right.svg" width="12" height="12" alt="">
       </button>
-      <button class="row" type="button" data-action="stub" data-stub="Writing from scratch">
+      <button class="row" type="button" data-action="screen" data-target="review" data-source="scratch">
         <span class="row__lead">
           <img src="assets/icons/pen.svg" width="12" height="12" alt="">
           <span class="row__text"><span class="row__title">From scratch</span><span class="row__sub">Write your own recipe</span></span>
@@ -218,25 +218,82 @@
     </section>
   </template>
 
-  <!-- ============ Placeholder: review screen ============ -->
-  <template id="tpl-review">
-    <section class="screen review" aria-label="Review recipe">
-      <span class="placeholder-tag">Placeholder</span>
-      <header class="sheet-header sheet-header--inset">
+  <!-- ============ 4b. Import from web / socials / text ============ -->
+  <template id="tpl-web">
+    <div class="sheet-body">
+      <header class="sheet-header">
         <button class="icon-btn" type="button" data-action="back" aria-label="Back"><img src="assets/icons/chevron-left.svg" width="12" height="12" alt=""></button>
-        <h2 class="sheet-header__title">Review recipe</h2>
+        <h2 class="sheet-header__title" id="sheetTitle">From the web</h2>
         <span class="icon-btn" aria-hidden="true"></span>
       </header>
-      <div class="review__body">
-        <div class="review__photo"><img src="assets/icons/landscape.svg" width="12" height="12" alt=""><span id="reviewSource">Imported photo</span></div>
-        <p class="review__status"><span class="spinner" aria-hidden="true"></span>Reading your recipe…</p>
-        <div class="review__field"><span class="review__label">Title</span><span class="skeleton" style="width:70%"></span></div>
-        <div class="review__field"><span class="review__label">Ingredients</span><span class="skeleton"></span><span class="skeleton" style="width:85%"></span><span class="skeleton" style="width:60%"></span></div>
-        <div class="review__field"><span class="review__label">Steps</span><span class="skeleton"></span><span class="skeleton" style="width:90%"></span></div>
+      <label class="field">
+        <img src="assets/icons/link.svg" width="12" height="12" alt="">
+        <input class="field__input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://" aria-label="Recipe link" data-required>
+      </label>
+      <p class="hint">Works with most recipe sites and blogs</p>
+      <div class="sheet-footer">
+        <button class="btn-light" type="button" data-action="paste" data-paste="https://www.seriouseats.com/charred-flank-steak-chimichurri">Paste link</button>
+        <button class="btn-dark" type="button" data-action="import" data-source="web" data-needs-value disabled>Import</button>
+      </div>
+    </div>
+  </template>
+  <template id="tpl-socials">
+    <div class="sheet-body">
+      <header class="sheet-header">
+        <button class="icon-btn" type="button" data-action="back" aria-label="Back"><img src="assets/icons/chevron-left.svg" width="12" height="12" alt=""></button>
+        <h2 class="sheet-header__title" id="sheetTitle">From socials</h2>
+        <span class="icon-btn" aria-hidden="true"></span>
+      </header>
+      <label class="field">
+        <img src="assets/icons/like.svg" width="12" height="12" alt="">
+        <input class="field__input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a post or video link" aria-label="Post link" data-required>
+      </label>
+      <div class="chips" aria-label="Supported platforms">
+        <span class="chip">Instagram</span><span class="chip">TikTok</span><span class="chip">YouTube</span><span class="chip">Pinterest</span>
+      </div>
+      <p class="hint">We'll pull the recipe from the caption or video</p>
+      <div class="sheet-footer">
+        <button class="btn-light" type="button" data-action="paste" data-paste="https://www.instagram.com/p/C8asado21/">Paste link</button>
+        <button class="btn-dark" type="button" data-action="import" data-source="socials" data-needs-value disabled>Import</button>
+      </div>
+    </div>
+  </template>
+  <template id="tpl-text">
+    <div class="sheet-body">
+      <header class="sheet-header">
+        <button class="icon-btn" type="button" data-action="back" aria-label="Back"><img src="assets/icons/chevron-left.svg" width="12" height="12" alt=""></button>
+        <h2 class="sheet-header__title" id="sheetTitle">From text</h2>
+        <span class="icon-btn" aria-hidden="true"></span>
+      </header>
+      <textarea class="field field--area" placeholder="Paste a recipe from notes, messages or email…" aria-label="Recipe text" data-required></textarea>
+      <p class="hint">Ingredients and steps are sorted out for you</p>
+      <div class="sheet-footer">
+        <button class="btn-light" type="button" data-action="paste" data-paste="Mom's flank steak - 1.5 lb flank steak, salt, pepper. Chimichurri: parsley, oregano, 4 garlic cloves, chili flakes, olive oil, red wine vinegar. Season steak, grill hot 5-6 min a side, rest, slice thin, spoon sauce over.">Paste text</button>
+        <button class="btn-dark" type="button" data-action="import" data-source="text" data-needs-value disabled>Import</button>
+      </div>
+    </div>
+  </template>
+
+  <!-- ============ 6. Imported recipe (loading → result; also "from scratch") ============ -->
+  <template id="tpl-review">
+    <section class="screen review" aria-label="Recipe">
+      <header class="sheet-header sheet-header--inset">
+        <button class="icon-btn" type="button" data-action="back" aria-label="Back"><img src="assets/icons/chevron-left.svg" width="12" height="12" alt=""></button>
+        <h2 class="sheet-header__title" id="reviewTitle">Imported recipe</h2>
+        <span class="icon-btn" aria-hidden="true"></span>
+      </header>
+      <div class="review__scroll" id="reviewScroll">
+        <div class="review__loading" id="reviewLoading">
+          <div class="review__photo"><img src="assets/icons/landscape.svg" width="12" height="12" alt=""></div>
+          <p class="review__status" role="status"><span class="spinner" aria-hidden="true"></span><span id="reviewStatus">Reading your recipe…</span></p>
+          <div class="review__field"><span class="skeleton" style="width:70%;height:12px"></span><span class="skeleton" style="width:45%"></span></div>
+          <div class="review__field"><span class="review__label">Ingredients</span><span class="skeleton"></span><span class="skeleton" style="width:85%"></span><span class="skeleton" style="width:60%"></span></div>
+          <div class="review__field"><span class="review__label">Steps</span><span class="skeleton"></span><span class="skeleton" style="width:90%"></span></div>
+        </div>
       </div>
       <div class="import-bar">
-        <span class="camera__question">Not designed yet</span>
-        <button class="btn-dark" type="button" data-action="done">Done</button>
+        <button class="btn-light" type="button" id="editBtn" data-action="stub" data-stub="Editing a recipe">Edit</button>
+        <button class="btn-dark" type="button" id="saveBtn" data-action="save" data-needs-value disabled>Save recipe</button>
       </div>
     </section>
   </template>
