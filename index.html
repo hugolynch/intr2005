@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Asado — Import from photo</title>
+  <link rel="preconnect" href="https://use.typekit.net" crossorigin>
+  <link rel="stylesheet" href="https://use.typekit.net/ypg7xhq.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="stage">
+    <div class="device" id="device">
+
+      <!-- ============ 1. Dashboard / onboarding (Figma 6393:635) ============ -->
+      <section class="dashboard" id="dashboard" aria-label="Dashboard">
+        <div class="dashboard__scroll">
+          <h1 class="logo"><img src="logo.svg" width="72" height="19" alt="Asado"></h1>
+
+          <img class="welcome" src="onboarding.png" width="809" height="623"
+               alt="A cook smiling in her kitchen beside a handwritten welcome note from the Asado team">
+
+          <div class="checklist">
+            <div class="progress" role="progressbar" aria-label="Getting started" aria-valuemin="0" aria-valuemax="4" aria-valuenow="1">
+              <div class="progress__track"><div class="progress__fill"></div></div>
+              <span class="progress__label">1/4</span>
+            </div>
+
+            <button class="task" type="button" data-action="open" data-target="import">
+              <span class="task__title">Add a new recipe</span>
+              <span class="task__sub">Import from anywhere or start from scratch</span>
+            </button>
+            <button class="task" type="button" data-action="stub" data-stub="The collection flow">
+              <span class="task__title">Create a new collection</span>
+              <span class="task__sub task__sub--loose">Group your favorites by meal type, cuisine or any other criteria</span>
+            </button>
+            <button class="task" type="button" data-action="stub" data-stub="Meal planning">
+              <span class="task__title">Plan a meal</span>
+              <span class="task__sub">Create a personalized meal plan</span>
+            </button>
+            <button class="task task--soft" type="button" data-action="stub" data-stub="Dashboard collections">
+              <span class="task__title task__title--nowrap">Add a collection to the dashboard</span>
+              <span class="task__sub">Keep your favorite recipes at your fingertips</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="dock">
+          <button class="fab" type="button" data-action="open" data-target="add" aria-haspopup="dialog" aria-label="Add">+</button>
+          <nav class="tabbar" aria-label="Main">
+            <button class="tabbar__item" type="button" aria-label="Dashboard" aria-current="page"><img src="assets/icons/dashboard.svg" width="12" height="12" alt=""></button>
+            <button class="tabbar__item" type="button" aria-label="Recipes" data-action="stub" data-stub="Recipes"><img src="assets/icons/fork-knife.svg" width="12" height="12" alt=""></button>
+            <button class="tabbar__item" type="button" aria-label="Collections" data-action="stub" data-stub="Collections"><img src="assets/icons/bookmark.svg" width="12" height="12" alt=""></button>
+            <button class="tabbar__item" type="button" aria-label="Tools" data-action="stub" data-stub="Tools"><img src="assets/icons/tools.svg" width="12" height="12" alt=""></button>
+            <button class="tabbar__item" type="button" aria-label="Social" data-action="stub" data-stub="Social"><img src="assets/icons/party.svg" width="12" height="12" alt=""></button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- ============ Bottom sheet layer (dim overlay + sheet) ============ -->
+      <div class="sheet-layer" id="sheetLayer" hidden>
+        <div class="scrim" data-action="close"></div>
+        <div class="sheet" id="sheet" role="dialog" aria-modal="true">
+          <div class="sheet__grab" id="sheetGrab" aria-hidden="true"><span class="sheet__handle"></span></div>
+          <div class="sheet__view" id="sheetView"></div>
+        </div>
+      </div>
+
+      <!-- ============ Full-screen layer (camera / review placeholders) ============ -->
+      <div class="screen-layer" id="screenLayer" hidden></div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </main>
+
+  <!-- ============ 2. Add menu (Figma 6393:662) ============ -->
+  <template id="tpl-add">
+    <div class="sheet-body" data-label="Add">
+      <h2 class="visually-hidden" id="sheetTitle">Add</h2>
+      <button class="row" type="button" data-action="go" data-target="import">
+        <span class="row__lead">
+          <img src="assets/icons/script.svg" width="12" height="12" alt="">
+          <span class="row__text"><span class="row__title">Add recipe</span><span class="row__sub">Import from anywhere</span></span>
+        </span>
+        <img src="assets/icons/chevron-right.svg" width="12" height="12" alt="">
+      </button>
+      <button class="row" type="button" data-action="stub" data-stub="The collection flow">
+        <span class="row__lead">
+          <img src="assets/icons/bookmark.svg" width="12" height="12" alt="">
+          <span class="row__title">Add a collection</span>
+        </span>
+        <img src="assets/icons/chevron-right.svg" width="12" height="12" alt="">
+      </button>
+    </div>
+  </template>
+
+  <!-- ============ 3. Import options (Figma 6393:684) ============ -->
+  <template id="tpl-import">
+    <div class="sheet-body">
+      <header class="sheet-header">
+        <button class="icon-btn" type="button" data-action="back" aria-label="Back"><img src="assets/icons/chevron-left.svg" width="12" height="12" alt=""></button>
+        <h2 class="sheet-header__title" id="sheetTitle">Add recipe</h2>
+        <span class="icon-btn" aria-hidden="true"></span>
+      </header>
+      <button class="row" type="button" data-action="stub" data-stub="Importing from the web">
+        <span class="row__lead">
+          <img src="assets/icons/link.svg" width="12" height="12" alt="">
+          <span class="row__text"><span class="row__title">From the web</span><span class="row__sub">Paste a link to any recipe site</span></span>
+        </span>
+        <img src="assets/icons/chevron-right.svg" width="12" height="12" alt="">
+      </button>
+      <button class="row" type="button" data-action="stub" data-stub="Importing from socials">
+        <span class="row__lead">
+          <img src="assets/icons/like.svg" width="12" height="12" alt="">
+          <span class="row__text"><span class="row__title">From socials</span><span class="row__sub">Instagram, TikTok, YouTube and more</span></span>
+        </span>
+        <img src="assets/icons/chevron-right.svg" width="12" height="12" alt="">
+      </button>
+      <button class="row" type="button" data-action="stub" data-stub="Importing from text">
+        <span class="row__lead">
+          <img src="assets/icons/text-style.svg" width="12" height="12" alt="">
+          <span class="row__text"><span class="row__title">From text</span><span class="row__sub">Paste notes, messages or emails</span></span>
+        </span>
+        <img src="assets/icons/chevron-right.svg" width="12" height="12" alt="">
+      </button>
+      <button class="row" type="button" data-action="go" data-target="source">
+        <span class="row__lead">
+          <img src="assets/icons/landscape.svg" width="12" height="12" alt="">
+          <span class="row__text"><span class="row__title">From a photo</span><span class="row__sub">Cookbook pages, handwritten notes</span></span>
+        </span>
+        <img src="assets/icons/chevron-right.svg" width="12" height="12" alt="">
+      </button>
+      <button class="row" type="button" data-action="stub" data-stub="Writing from scratch">
+        <span class="row__lead">
+          <img src="assets/icons/pen.svg" width="12" height="12" alt="">
+          <span class="row__text"><span class="row__title">From scratch</span><span class="row__sub">Write your own recipe</span></span>
+        </span>
+        <img src="assets/icons/chevron-right.svg" width="12" height="12" alt="">
+      </button>
+    </div>
+  </template>
+
+  <!-- ============ 4. Photo source (Figma 6393:743) ============ -->
+  <template id="tpl-source">
+    <div class="sheet-body">
+      <header class="sheet-header">
+        <button class="icon-btn" type="button" data-action="back" aria-label="Back"><img src="assets/icons/chevron-left.svg" width="12" height="12" alt=""></button>
+        <h2 class="sheet-header__title" id="sheetTitle">Photo source</h2>
+        <span class="icon-btn" aria-hidden="true"></span>
+      </header>
+      <button class="row" type="button" data-action="go" data-target="library">
+        <span class="row__lead">
+          <img src="assets/icons/landscape.svg" width="12" height="12" alt="">
+          <span class="row__title">From library</span>
+        </span>
+        <img src="assets/icons/chevron-right.svg" width="12" height="12" alt="">
+      </button>
+      <button class="row" type="button" data-action="screen" data-target="camera">
+        <span class="row__lead">
+          <img src="assets/icons/camera.svg" width="12" height="12" alt="">
+          <span class="row__title">Take a photo</span>
+        </span>
+        <img src="assets/icons/chevron-right.svg" width="12" height="12" alt="">
+      </button>
+    </div>
+  </template>
+
+  <!-- ============ 5. Select photo / camera roll (Figma 6393:768) ============ -->
+  <template id="tpl-library">
+    <div class="sheet-body sheet-body--flush">
+      <header class="sheet-header sheet-header--inset">
+        <button class="icon-btn" type="button" data-action="back" aria-label="Back"><img src="assets/icons/chevron-left.svg" width="12" height="12" alt=""></button>
+        <h2 class="sheet-header__title" id="sheetTitle">Select photo</h2>
+        <span class="icon-btn" aria-hidden="true"></span>
+      </header>
+      <div class="segmented" role="tablist" aria-label="Library view">
+        <button class="segmented__item is-active" type="button" role="tab" aria-selected="true">
+          <img src="assets/icons/landscape-white.svg" width="12" height="12" alt=""><span>Photos</span>
+        </button>
+        <button class="segmented__item segmented__item--albums" type="button" role="tab" aria-selected="false" data-action="stub" data-stub="Albums">
+          <img src="assets/icons/pictures-folder.svg" width="12" height="12" alt=""><span>Albums</span>
+        </button>
+      </div>
+      <div class="grid" id="photoGrid" role="listbox" aria-label="Photos" aria-multiselectable="false"></div>
+      <div class="import-bar">
+        <button class="icon-btn" type="button" data-action="close" aria-label="Cancel import"><img src="assets/icons/close.svg" width="12" height="12" alt=""></button>
+        <div class="import-bar__end">
+          <span class="count" id="selCount" aria-label="Photos selected">1</span>
+          <button class="btn-dark" type="button" id="importBtn" data-action="import">Import</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ============ Placeholder: device camera + "Happy with photo?" ============ -->
+  <template id="tpl-camera">
+    <section class="screen camera" aria-label="Camera">
+      <span class="placeholder-tag">Placeholder</span>
+      <div class="camera__top">
+        <button class="icon-btn icon-btn--light" type="button" data-action="back" aria-label="Close camera"><img src="assets/icons/close.svg" width="12" height="12" alt=""></button>
+      </div>
+      <div class="camera__view">
+        <div class="camera__frame" id="camFrame">
+          <span class="camera__hint" id="camHint">Line up the recipe inside the frame</span>
+        </div>
+      </div>
+      <div class="camera__controls" id="camShoot">
+        <button class="shutter" type="button" data-action="shoot" aria-label="Take photo"></button>
+      </div>
+      <div class="import-bar camera__confirm" id="camConfirm" hidden>
+        <span class="camera__question">Happy with photo?</span>
+        <div class="import-bar__end">
+          <button class="btn-light" type="button" data-action="retake">Retake</button>
+          <button class="btn-dark" type="button" data-action="import">Use photo</button>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <!-- ============ Placeholder: review screen ============ -->
+  <template id="tpl-review">
+    <section class="screen review" aria-label="Review recipe">
+      <span class="placeholder-tag">Placeholder</span>
+      <header class="sheet-header sheet-header--inset">
+        <button class="icon-btn" type="button" data-action="back" aria-label="Back"><img src="assets/icons/chevron-left.svg" width="12" height="12" alt=""></button>
+        <h2 class="sheet-header__title">Review recipe</h2>
+        <span class="icon-btn" aria-hidden="true"></span>
+      </header>
+      <div class="review__body">
+        <div class="review__photo"><img src="assets/icons/landscape.svg" width="12" height="12" alt=""><span id="reviewSource">Imported photo</span></div>
+        <p class="review__status"><span class="spinner" aria-hidden="true"></span>Reading your recipe…</p>
+        <div class="review__field"><span class="review__label">Title</span><span class="skeleton" style="width:70%"></span></div>
+        <div class="review__field"><span class="review__label">Ingredients</span><span class="skeleton"></span><span class="skeleton" style="width:85%"></span><span class="skeleton" style="width:60%"></span></div>
+        <div class="review__field"><span class="review__label">Steps</span><span class="skeleton"></span><span class="skeleton" style="width:90%"></span></div>
+      </div>
+      <div class="import-bar">
+        <span class="camera__question">Not designed yet</span>
+        <button class="btn-dark" type="button" data-action="done">Done</button>
+      </div>
+    </section>
+  </template>
+</body>
+</html>

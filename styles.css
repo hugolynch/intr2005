@@ -1,0 +1,683 @@
+/* =========================================================================
+   Asado — Import from photo prototype
+   All measurements are authored in Figma pixels (the frames are 280 × 520).
+   The whole device is scaled up to real phone size with `zoom` (see app.js),
+   so every number below can be checked 1:1 against Figma Dev Mode.
+   ========================================================================= */
+
+:root {
+  /* Colour — from the Figma frames */
+  --bg: #f5f0ee;            /* app background */
+  --surface: #ffffff;
+  --ink: #000000;           /* primary text + icons */
+  --ink-strong: #2e2f38;    /* dark buttons, active tab, progress fill */
+  --muted: #8c8e98;         /* secondary text */
+  --line: #f2f3fb;          /* row borders, light buttons, photo tiles */
+  --handle: #c9cad6;        /* sheet grab handle */
+  --brand: #ab543d;         /* logo terracotta */
+  --scrim: rgba(0, 0, 0, 0.4);
+
+  /* Type — Adobe Fonts kit ypg7xhq.
+     Figma's "Degular Text" / "Degular Variable: Text …" styles are the variable font's
+     Text instances: opsz 6 (the browser would otherwise set opsz = font-size, ~5% narrower). */
+  --font-text: "degular-variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-text-axes: "opsz" 6;
+  --font-mono: "degular-mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Radii */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 32px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px 0 rgba(33, 15, 2, 0.10), 0 4px 12px -2px rgba(33, 15, 2, 0.06);
+  --shadow-card-soft: 0 0.5px 1px 0 rgba(33, 15, 2, 0.10), 0 2px 6px -1px rgba(33, 15, 2, 0.06);
+  --shadow-float: 0 4px 12px 0 rgba(0, 0, 0, 0.10), 0 1px 2px 0 rgba(0, 0, 0, 0.08);
+  --shadow-sheet: 0 -4px 12px 0 rgba(0, 0, 0, 0.10), 0 -1px 2px 0 rgba(0, 0, 0, 0.08);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --t-sheet: 320ms;
+  --t-fast: 160ms;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+
+body {
+  background: #e4dedb;
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-variation-settings: var(--font-text-axes);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img { display: block; }
+
+h1, h2, p { margin: 0; }
+
+:focus-visible { outline: 2px solid var(--ink-strong); outline-offset: 2px; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+[hidden] { display: none !important; }
+
+/* ---------- Stage + device frame ---------- */
+
+.stage {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 16px 0;
+}
+
+.device {
+  zoom: var(--zoom, 1);
+  position: relative;
+  width: 280px;
+  height: 520px;
+  border: 3px solid var(--ink);
+  border-radius: var(--r-xl);
+  background: var(--bg);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* On an actual phone the prototype fills the screen, no bezel. */
+.is-fullscreen .stage { padding: 0; }
+.is-fullscreen .device { border: 0; border-radius: 0; height: var(--device-h, 520px); }
+
+/* ---------- 1. Dashboard ---------- */
+
+.dashboard { position: absolute; inset: 0; }
+
+.dashboard__scroll {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 128px;   /* extra bottom space so the last card can scroll clear of the dock */
+}
+.dashboard__scroll::-webkit-scrollbar { display: none; }
+
+.logo {
+  flex-shrink: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+}
+
+.welcome {
+  flex-shrink: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 809 / 623;
+  object-fit: cover;
+}
+
+.checklist {
+  flex-shrink: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+.progress__track {
+  flex: 1 0 0;
+  height: 4px;
+  background: var(--surface);
+  border-radius: 2.5px;
+  display: flex;
+}
+.progress__fill {
+  width: 62.5px;
+  background: var(--ink-strong);
+  border-radius: 2px;
+}
+.progress__label {
+  font-family: var(--font-mono);
+  font-variation-settings: normal;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.task {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  overflow: hidden;
+  transition: transform var(--t-fast) var(--ease-out);
+}
+.task--soft { box-shadow: var(--shadow-card-soft); }
+.task:active { transform: scale(0.985); }
+
+.task__title {
+  width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+.task__title--nowrap { white-space: nowrap; }
+.task__sub {
+  width: 100%;
+  font-size: 8px;
+  line-height: 1;
+  color: var(--muted);
+}
+.task__sub--loose { line-height: 9px; }   /* 8px × 1.15, rounded as in Figma */
+
+/* Floating dock: + button and tab bar */
+.dock {
+  position: absolute;
+  left: 12px;
+  bottom: 9px;
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.fab {
+  width: 48px;
+  padding: 12px 0;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  font-size: 24px;
+  line-height: 24px;
+  text-align: center;
+  transition: transform var(--t-fast) var(--ease-out);
+}
+.fab:active { transform: scale(0.94); }
+
+.tabbar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 8px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+.tabbar__item {
+  width: 32px;
+  height: 30px;            /* 9px + 12px icon + 9px */
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+/* ---------- Bottom sheet ---------- */
+
+.sheet-layer { position: absolute; inset: 0; z-index: 10; }
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  opacity: 0;
+  transition: opacity var(--t-sheet) var(--ease-out);
+}
+.sheet-layer.is-open .scrim { opacity: 1; }
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  background: var(--surface);
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  box-shadow: var(--shadow-sheet);
+  overflow: hidden;
+  transform: translateY(100%);
+  transition: transform var(--t-sheet) var(--ease-out);
+}
+.sheet-layer.is-open .sheet { transform: translateY(var(--drag, 0px)); }
+.sheet.is-dragging { transition: none; }
+.sheet-layer.is-closing .sheet { transition-timing-function: var(--ease-in); transition-duration: 240ms; }
+
+.sheet__grab {
+  position: relative;
+  width: 48px;
+  height: 4px;
+  flex-shrink: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.sheet__grab::before {           /* bigger invisible hit area */
+  content: "";
+  position: absolute;
+  inset: -12px -40px -6px;
+}
+.sheet__handle {
+  display: block;
+  width: 48px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--handle);
+}
+
+.sheet__view { width: 100%; }
+
+.sheet-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 32px;
+}
+.sheet-body--flush { padding: 0; }
+
+/* Views slide sideways when moving between sheet steps */
+.view-enter-forward { animation: view-in-right 280ms var(--ease-out); }
+.view-enter-back { animation: view-in-left 280ms var(--ease-out); }
+@keyframes view-in-right { from { opacity: 0; transform: translateX(24px); } }
+@keyframes view-in-left  { from { opacity: 0; transform: translateX(-24px); } }
+
+.sheet-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sheet-header--inset { padding: 0 12px; }
+.sheet-header__title {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+/* 12px icon with a comfortable invisible tap target */
+.icon-btn {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+button.icon-btn::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+}
+button.icon-btn:active::before { background: rgba(46, 47, 56, 0.08); }
+
+/* Sheet list row */
+.row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  text-align: left;
+  overflow: hidden;
+  transition: background-color var(--t-fast) ease;
+}
+.row:hover { background: #fbfbfe; }
+.row:active { background: var(--line); }
+
+.row__lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.row__text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.row__title,
+.row__sub {
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.row__title { font-size: 12px; line-height: 15px; }
+.row__sub { font-size: 10px; line-height: 13px; color: var(--muted); }   /* Figma rounds the 12.5px text box up to 13 → 48px rows */
+
+/* ---------- 5. Select photo ---------- */
+
+.segmented {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 12px;
+}
+.segmented__item {
+  flex: 1 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: var(--r-xs);
+  background: var(--line);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.segmented__item--albums { gap: 10px; }
+.segmented__item.is-active { background: var(--ink-strong); color: var(--surface); }
+
+.grid {
+  width: 100%;
+  height: 185px;              /* 67 + 2 + 67 + 2 + 47: the third row is cropped, as in Figma */
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 67px;
+  gap: 2px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-bottom: 52px;       /* lets the last row scroll clear of the import bar */
+}
+.grid::-webkit-scrollbar { display: none; }
+
+.tile {
+  position: relative;
+  background: var(--line);
+  transition: background-color var(--t-fast) ease;
+}
+.tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  background: var(--line);
+  transition: inset var(--t-fast) var(--ease-out), border-radius var(--t-fast) var(--ease-out);
+}
+.tile__check {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity var(--t-fast) ease, transform var(--t-fast) var(--ease-out);
+}
+.tile[aria-selected="true"] { background: var(--surface); }
+.tile[aria-selected="true"]::before { inset: 4px; border-radius: var(--r-sm); }   /* 59px inner square */
+.tile[aria-selected="true"] .tile__check { opacity: 1; transform: none; }
+.tile:focus-visible { outline-offset: -2px; }
+
+/* Floating action bar (select photo, camera confirm, review) */
+.import-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  z-index: 2;
+}
+.import-bar__end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.count {
+  width: 24px;
+  padding: 4px 0;
+  border-radius: var(--r-sm);
+  background: var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.btn-dark,
+.btn-light {
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  transition: opacity var(--t-fast) ease, transform var(--t-fast) var(--ease-out);
+}
+.btn-dark { background: var(--ink-strong); color: var(--surface); }
+.btn-light { background: var(--line); color: var(--ink); }
+.btn-dark:active, .btn-light:active { transform: scale(0.96); }
+.btn-dark:disabled { opacity: 0.35; cursor: default; transform: none; }
+
+/* ---------- Full-screen placeholder screens ---------- */
+
+.screen-layer { position: absolute; inset: 0; z-index: 20; }
+
+.screen {
+  position: absolute;
+  inset: 0;
+  animation: screen-up var(--t-sheet) var(--ease-out);
+}
+.screen.is-leaving { animation: screen-down 220ms var(--ease-in) forwards; }
+@keyframes screen-up { from { transform: translateY(100%); } }
+@keyframes screen-down { to { transform: translateY(100%); } }
+
+.placeholder-tag {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  padding: 2px 5px;
+  border: 1px dashed currentColor;
+  border-radius: var(--r-xs);
+  color: var(--brand);
+  font-family: var(--font-mono);
+  font-variation-settings: normal;
+  font-size: 8px;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Camera */
+.camera {
+  display: flex;
+  flex-direction: column;
+  background: #1c1c21;
+  color: var(--surface);
+}
+.camera .placeholder-tag { color: #e9a58f; }
+.camera__top { padding: 18px 18px 0; }
+.icon-btn--light::before { background: rgba(255, 255, 255, 0.92); }
+.icon-btn--light img { position: relative; }
+
+.camera__view {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+.camera__frame {
+  width: 200px;
+  height: 260px;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  border-radius: var(--r-lg);
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+.camera__hint {
+  font-size: 10px;
+  line-height: 1.25;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.75);
+}
+.camera__frame.is-captured { background: var(--line); border-color: transparent; }
+.camera__frame.is-captured .camera__hint { color: var(--muted); }
+.camera__frame.is-flash { animation: flash 260ms ease-out; }
+@keyframes flash { from { background: #fff; } }
+
+.camera__controls {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 28px;
+}
+.shutter {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 3px #1c1c21, 0 0 0 5px var(--surface);
+  transition: transform var(--t-fast) var(--ease-out);
+}
+.shutter:active { transform: scale(0.92); }
+
+.camera__question {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* Review */
+.review .placeholder-tag { top: auto; bottom: 66px; }
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  background: var(--surface);
+}
+.review__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 12px 0;
+}
+.review__photo {
+  height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--r-md);
+  background: var(--line);
+  color: var(--muted);
+  font-size: 10px;
+}
+.review__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  line-height: 1.25;
+  color: var(--muted);
+}
+.spinner {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--line);
+  border-top-color: var(--ink-strong);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.review__field { display: flex; flex-direction: column; gap: 5px; }
+.review__label { font-size: 10px; font-weight: 600; line-height: 1.25; }
+.skeleton {
+  display: block;
+  width: 100%;
+  height: 8px;
+  border-radius: var(--r-xs);
+  background: linear-gradient(90deg, var(--line) 0%, #f8f9fd 50%, var(--line) 100%) 0 0 / 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* ---------- Toast for flows outside this prototype ---------- */
+
+.toast {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 50;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  background: var(--ink-strong);
+  color: var(--surface);
+  font-size: 10px;
+  line-height: 1.25;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, -8px);
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 200ms var(--ease-out);
+}
+.toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+/* Deep links (?state=…) open without animating */
+.no-anim *, .no-anim *::before, .no-anim *::after { transition: none !important; animation: none !important; }
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
