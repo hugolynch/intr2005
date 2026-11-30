@@ -35,7 +35,7 @@
   const state = {
     sheetStack: [],          // e.g. ["add", "import", "source", "library"]
     screenStack: [],         // e.g. ["camera", "review"]
-    selectedTile: 5,         // matches the Figma frame: 2nd row, 2nd column
+    selectedTile: null,      // no photo selected until the user picks one
     lastTrigger: null,
     zoom: 1,
   };
@@ -121,6 +121,7 @@
   }
 
   function pushSheet(name) {
+    if (name === "library") state.selectedTile = null;   // fresh visit starts empty
     state.sheetStack.push(name);
     renderSheetView(name, "forward");
   }
@@ -416,7 +417,7 @@
     });
     renderSheetView(path.at(-1), null);
     if (deep === "camera") pushScreen("camera", { instant: true });
-    if (deep === "review") pushScreen("review", { source: "library", index: state.selectedTile, instant: true });
+    if (deep === "review") pushScreen("review", { source: "library", index: state.selectedTile ?? 5, instant: true });
     state.quiet = false;
     requestAnimationFrame(() => requestAnimationFrame(() =>
       document.documentElement.classList.remove("no-anim")));

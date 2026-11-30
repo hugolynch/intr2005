@@ -163,7 +163,7 @@ h1, h2, p { margin: 0; }
   display: flex;
 }
 .progress__fill {
-  width: 62.5px;
+  width: 0;
   background: var(--ink-strong);
   border-radius: 2px;
 }
